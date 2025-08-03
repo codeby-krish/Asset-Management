@@ -1,0 +1,51 @@
+{
+  "name": "AssetMngmnt",
+  "version": "1.0.0",
+  "description": "A simple CAP project.",
+  "repository": "<Add your repository here>",
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "@cap-js/hana": "^2",
+    "@sap/cds": "^9",
+    "better-sqlite3": "^12.2.0",
+    "dotenv": "^17.2.1",
+    "express": "^4",
+    "sqlite3": "^5.1.7"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@cap-js/cds-types": "^0.13.0",
+    "@cap-js/sqlite": "^2",
+    "@sap/hana-client": "^2.19.0"
+  },
+  "scripts": {
+    "start": "cds-serve",
+    "start:hana": "cds serve --with-mocks --in-memory?",
+    "deploy:hana": "node scripts/deploy-hana.js",
+    "build:hana": "cds build --for hana",
+    "db:deploy": "cds deploy --to hana",
+    "sqlite": "node start-sqlite.js",
+    "setup-db": "node database/sqlite-setup.js",
+    "watch": "PORT=4004 cds watch",
+    "watch:hybrid": "PORT=4004 cds watch"
+  },
+  "cds": {
+    "requires": {
+      "db": {
+        "kind": "sqlite",
+        "credentials": {
+          "url": "db.sqlite"
+        }
+      }
+    },
+    "hana": {
+      "deploy-format": "hdbtable"
+    }
+  },
+  "sapux": [
+    "app/asset360"
+  ]
+}

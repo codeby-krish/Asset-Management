@@ -1,0 +1,16 @@
+ID,Type,SerialNumber,Brand,Model,Description,PurchaseDate,PurchasePrice,Currency,WarrantyUntil,Status,Location,LocationType,isRemote,Criticality
+1,Laptop,LT001,Dell,Latitude 5520,"High-performance business laptop with Intel i7 processor and 16GB RAM for software development",2023-01-15,1299.99,USD,2026-01-15,Active,New York Office,Office,false,Medium
+2,Laptop,LT002,HP,EliteBook 840,"Lightweight business laptop with security features for executive use",2023-02-20,1199.99,USD,2026-02-20,Active,New York Office,Office,false,Medium
+3,Vehicle,VH001,Toyota,Camry 2023,"Reliable sedan for sales team field visits and client meetings",2023-03-10,28500.00,USD,2026-03-10,Active,Fleet Garage,Warehouse,false,High
+4,Machinery,MC001,Caterpillar,320 Excavator,"Heavy-duty excavator for construction projects and site preparation",2022-06-15,185000.00,USD,2025-06-15,UnderMaintenance,Construction Site A,Warehouse,false,Critical
+5,Laptop,LT003,Apple,MacBook Pro M2,"Premium laptop for creative design work with M2 chip and Retina display",2023-04-05,2499.99,USD,2026-04-05,Active,San Francisco Office,Office,false,High
+6,Equipment,EQ001,Canon,EOS R5,"Professional mirrorless camera for marketing content creation",2023-01-30,3899.99,USD,2026-01-30,Active,Marketing Department,Office,false,Medium
+7,Furniture,FR001,Herman Miller,Aeron Chair,"Ergonomic office chair for employee comfort and productivity",2023-05-12,1395.00,USD,2028-05-12,Active,New York Office,Office,false,Low
+8,Laptop,LT004,Lenovo,ThinkPad X1,"Legacy business laptop replaced due to performance issues",2022-12-01,899.99,USD,2025-12-01,Retired,Storage,Warehouse,false,Low
+9,Vehicle,VH002,Ford,Transit Van,"Cargo van for equipment transportation and delivery services",2023-07-20,35200.00,USD,2026-07-20,Active,Fleet Garage,Warehouse,false,High
+10,Machinery,MC002,John Deere,6120M Tractor,"Agricultural tractor for farm operations and field maintenance",2023-08-15,89500.00,USD,2026-08-15,Active,Farm Location,Warehouse,false,High
+11,Server,SV001,Dell,PowerEdge R750,"High-performance server for data processing and application hosting",2023-09-10,8500.00,USD,2026-09-10,Active,Data Center,Warehouse,false,Critical
+12,Laptop,LT005,Microsoft,Surface Laptop 5,"Portable laptop for remote work and presentations",2023-10-05,1599.99,USD,2026-10-05,Active,Remote Employee,EmployeesHome,true,Medium
+13,Equipment,EQ002,Cisco,Catalyst 9300,"Network switch for office connectivity and data management",2023-11-15,3200.00,USD,2026-11-15,Active,IT Server Room,Office,false,Critical
+14,Vehicle,VH003,Chevrolet,Silverado 1500,"Pickup truck for field operations and equipment transport",2023-12-01,42000.00,USD,2026-12-01,Active,Fleet Garage,Warehouse,false,High
+15,Machinery,MC003,Bobcat,S650 Skid Steer,"Compact loader for construction and landscaping projects",2024-01-20,45000.00,USD,2027-01-20,Active,Construction Site B,Warehouse,false,High

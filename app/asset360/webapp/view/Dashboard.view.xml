@@ -1,0 +1,167 @@
+<mvc:View
+    controllerName="asset360.controller.Dashboard"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns:core="sap.ui.core"
+    xmlns:f="sap.f"
+    xmlns:suite="sap.suite.ui.commons"
+    xmlns="sap.m">
+    
+    <f:DynamicPage id="dynamicPageId" headerExpanded="true">
+        <!-- Header -->
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <Title text="Asset360 Dashboard" level="H1"/>
+                </f:heading>
+                <f:breadcrumbs>
+                    <Breadcrumbs>
+                        <Link text="Home" press="onNavToHome"/>
+                        <Link text="Dashboard"/>
+                    </Breadcrumbs>
+                </f:breadcrumbs>
+                <f:actions>
+                    <Button text="Refresh" icon="sap-icon://refresh" press="onRefresh"/>
+                    <Button text="Settings" icon="sap-icon://action-settings" press="onSettings"/>
+                </f:actions>
+            </f:DynamicPageTitle>
+        </f:title>
+
+        <!-- Header Content -->
+        <f:header>
+            <f:DynamicPageHeader>
+                <f:content>
+                    <VBox class="sapUiMediumMargin">
+                        <Text text="Enterprise Asset Lifecycle Management System" class="sapUiMediumMarginBottom"/>
+                        <HBox wrap="Wrap" class="sapUiMediumMarginBottom">
+                            <VBox class="sapUiMediumMarginEnd">
+                                <Label text="Total Assets"/>
+                                <ObjectNumber number="{dashboardModel>/totalAssets}" emphasized="true"/>
+                            </VBox>
+                            <VBox class="sapUiMediumMarginEnd">
+                                <Label text="Active Assets"/>
+                                <ObjectNumber number="{dashboardModel>/activeAssets}" state="Success"/>
+                            </VBox>
+                            <VBox class="sapUiMediumMarginEnd">
+                                <Label text="Under Maintenance"/>
+                                <ObjectNumber number="{dashboardModel>/maintenanceAssets}" state="Warning"/>
+                            </VBox>
+                            <VBox>
+                                <Label text="Critical Assets"/>
+                                <ObjectNumber number="{dashboardModel>/criticalAssets}" state="Error"/>
+                            </VBox>
+                        </HBox>
+                    </VBox>
+                </f:content>
+            </f:DynamicPageHeader>
+        </f:header>
+
+        <!-- Content -->
+        <f:content>
+            <VBox class="sapUiContentPadding">
+                
+                <!-- KPI Tiles Section -->
+                <Panel headerText="Key Performance Indicators" class="sapUiResponsiveMargin">
+                    <content>
+                        <TileContainer>
+                            <StandardTile
+                                title="Total Assets"
+                                info="All registered assets"
+                                number="{dashboardModel>/totalAssets}"
+                                press="onTilePress"/>
+                            <StandardTile
+                                title="Active Assets"
+                                info="Currently in use"
+                                number="{dashboardModel>/activeAssets}"
+                                press="onTilePress"/>
+                            <StandardTile
+                                title="Under Maintenance"
+                                info="Being serviced"
+                                number="{dashboardModel>/maintenanceAssets}"
+                                press="onTilePress"/>
+                            <StandardTile
+                                title="Critical Assets"
+                                info="High priority items"
+                                number="{dashboardModel>/criticalAssets}"
+                                press="onTilePress"/>
+                        </TileContainer>
+                    </content>
+                </Panel>
+
+                <!-- Assets Table Section -->
+                <Panel headerText="Recent Assets" class="sapUiResponsiveMargin">
+                    <content>
+                        <Table
+                            id="assetsTable"
+                            items="{
+                                path: '/Assets',
+                                parameters: {
+                                    $top: 10,
+                                    $orderby: 'ID desc'
+                                }
+                            }"
+                            growing="true"
+                            growingThreshold="20"
+                            mode="SingleSelect"
+                            itemPress="onAssetPress">
+                            <headerToolbar>
+                                <Toolbar>
+                                    <Title text="Asset Inventory"/>
+                                    <ToolbarSpacer/>
+                                    <SearchField search="onSearch" width="20rem"/>
+                                    <Button text="View All" press="onViewAllAssets"/>
+                                </Toolbar>
+                            </headerToolbar>
+                            <columns>
+                                <Column>
+                                    <Text text="Serial Number"/>
+                                </Column>
+                                <Column>
+                                    <Text text="Type"/>
+                                </Column>
+                                <Column>
+                                    <Text text="Brand"/>
+                                </Column>
+                                <Column>
+                                    <Text text="Model"/>
+                                </Column>
+                                <Column>
+                                    <Text text="Status"/>
+                                </Column>
+                                <Column>
+                                    <Text text="Location"/>
+                                </Column>
+                                <Column>
+                                    <Text text="Criticality"/>
+                                </Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem press="onAssetPress">
+                                    <cells>
+                                        <Text text="{SerialNumber}"/>
+                                        <Text text="{Type}"/>
+                                        <Text text="{Brand}"/>
+                                        <Text text="{Model}"/>
+                                        <ObjectStatus 
+                                            text="{Status}"
+                                            state="{
+                                                path: 'Status',
+                                                formatter: '.formatStatus'
+                                            }"/>
+                                        <Text text="{Location}"/>
+                                        <ObjectStatus 
+                                            text="{Criticality}"
+                                            state="{
+                                                path: 'Criticality',
+                                                formatter: '.formatCriticality'
+                                            }"/>
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </content>
+                </Panel>
+
+            </VBox>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>

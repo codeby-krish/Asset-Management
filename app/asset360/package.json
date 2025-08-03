@@ -1,0 +1,16 @@
+{
+  "name": "asset360",
+  "version": "1.0.0",
+  "description": "Asset360 UI5 Application",
+  "main": "webapp/index.html",
+  "scripts": {
+    "start": "ui5 serve",
+    "build": "ui5 build"
+  },
+  "ui5": {
+    "dependencies": [
+      "@sap/ui5-builder-webide-extension",
+      "@ui5/cli"
+    ]
+  }
+}

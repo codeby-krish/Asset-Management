@@ -1,0 +1,11 @@
+ID,AssetID_ID,AssignedTo_ID,AssignedDate,ReturnedDate,Notes,AssignmentType
+1,1,EMP0001234,2023-01-20,,"Assigned for software development projects",Permanent
+2,3,EMP0002345,2023-03-15,,"Company vehicle for sales territory coverage",Permanent
+3,6,EMP0005678,2023-02-01,,"Camera for marketing content creation",Permanent
+4,8,EMP0003456,2022-12-05,2023-11-30,"Laptop returned due to performance upgrade",Temporary
+5,2,EMP0004567,2023-06-01,2023-08-15,"Temporary assignment during project phase",Project
+6,5,EMP0005678,2023-04-10,,"MacBook for creative design work",Permanent
+7,12,EMP0007890,2023-10-10,,"Remote work laptop for field engineer",Permanent
+8,9,EMP0006789,2023-08-01,,"Van for facilities management tasks",Permanent
+9,11,EMP0003456,2023-09-15,,"Server management and maintenance",Permanent
+10,13,EMP0003456,2023-11-20,,"Network infrastructure management",Permanent

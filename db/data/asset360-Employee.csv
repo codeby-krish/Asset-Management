@@ -1,0 +1,9 @@
+ID,EmpName,Role,Department,Email,Phone
+EMP0001234,John Smith,Software Developer,IT Department,john.smith@company.com,+1-555-0101
+EMP0002345,Sarah Johnson,Sales Manager,Sales Department,sarah.johnson@company.com,+1-555-0102
+EMP0003456,Mike Wilson,IT Support Specialist,IT Department,mike.wilson@company.com,+1-555-0103
+EMP0004567,Lisa Brown,Project Manager,Operations,lisa.brown@company.com,+1-555-0104
+EMP0005678,David Lee,Marketing Specialist,Marketing,david.lee@company.com,+1-555-0105
+EMP0006789,Emma Davis,Facilities Manager,Administration,emma.davis@company.com,+1-555-0106
+EMP0007890,Robert Chen,Field Engineer,Engineering,robert.chen@company.com,+1-555-0107
+EMP0008901,Maria Garcia,HR Manager,Human Resources,maria.garcia@company.com,+1-555-0108

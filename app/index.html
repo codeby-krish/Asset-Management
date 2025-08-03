@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Asset360 Dashboard</title>
+    <script
+        id="sap-ui-bootstrap"
+        src="https://ui5.sap.com/1.120.0/resources/sap-ui-core.js"
+        data-sap-ui-theme="sap_horizon"
+        data-sap-ui-libs="sap.m,sap.ui.layout"
+        data-sap-ui-compatVersion="edge"
+        data-sap-ui-async="true">
+    </script>
+    <!-- SQLite Integration -->
+    <script src="sqlite-integration.js"></script>
+</head>
+<body class="sapUiBody">
+    <div id="content"></div>
+    <script>
+        sap.ui.getCore().attachInit(function() {
+            console.log("Starting Asset360 Dashboard...");
+
+            // Load MessageBox library
+            sap.ui.require(["sap/m/MessageBox"], function(MessageBox) {
+                window.MessageBox = MessageBox;
+                console.log("MessageBox loaded");
+            });
+
+            try {
+                // Sample asset data - India Region
+                var aAssets = [
+                    {ID: 1, SerialNumber: "BLR-LT001", Type: "Laptop", Brand: "Dell", Model: "Latitude 5520", Status: "Active", Location: "Bangalore Office", Criticality: "Medium"},
+                    {ID: 2, SerialNumber: "MUM-LT002", Type: "Laptop", Brand: "HP", Model: "EliteBook 840", Status: "Active", Location: "Mumbai Office", Criticality: "Medium"},
+                    {ID: 3, SerialNumber: "DEL-VH001", Type: "Vehicle", Brand: "Tata", Model: "Nexon EV", Status: "Active", Location: "Delhi Fleet Center", Criticality: "High"},
+                    {ID: 4, SerialNumber: "CHN-MC001", Type: "Machinery", Brand: "L&T", Model: "Excavator 320D", Status: "UnderMaintenance", Location: "Chennai Construction Site", Criticality: "Critical"},
+                    {ID: 5, SerialNumber: "BLR-SV001", Type: "Server", Brand: "Dell", Model: "PowerEdge R750", Status: "Active", Location: "Bangalore Data Center", Criticality: "Critical"},
+                    {ID: 6, SerialNumber: "HYD-LT003", Type: "Laptop", Brand: "Lenovo", Model: "ThinkPad X1", Status: "Active", Location: "Hyderabad Office", Criticality: "Low"},
+                    {ID: 7, SerialNumber: "PUN-PR001", Type: "Printer", Brand: "Canon", Model: "ImageRunner 2625i", Status: "Active", Location: "Pune Office", Criticality: "Low"},
+                    {ID: 8, SerialNumber: "KOL-VH002", Type: "Vehicle", Brand: "Mahindra", Model: "Scorpio N", Status: "Active", Location: "Kolkata Fleet Center", Criticality: "Medium"},
+                    {ID: 9, SerialNumber: "BLR-EQ001", Type: "Equipment", Brand: "Cisco", Model: "Catalyst 9300", Status: "Active", Location: "Bangalore IT Center", Criticality: "Critical"},
+                    {ID: 10, SerialNumber: "MUM-SV002", Type: "Server", Brand: "HP", Model: "ProLiant DL380", Status: "Active", Location: "Mumbai Data Center", Criticality: "Critical"},
+                    {ID: 11, SerialNumber: "DEL-LT004", Type: "Laptop", Brand: "Apple", Model: "MacBook Pro M2", Status: "Active", Location: "Delhi Office", Criticality: "High"},
+                    {ID: 12, SerialNumber: "CHN-MC002", Type: "Machinery", Brand: "JCB", Model: "3DX Super", Status: "Retired", Location: "Chennai Warehouse", Criticality: "Low"},
+                    {ID: 13, SerialNumber: "HYD-EQ002", Type: "Equipment", Brand: "Epson", Model: "WorkForce Pro", Status: "UnderMaintenance", Location: "Hyderabad Office", Criticality: "Medium"},
+                    {ID: 14, SerialNumber: "PUN-VH003", Type: "Vehicle", Brand: "Maruti", Model: "Swift Dzire", Status: "Active", Location: "Pune Fleet Center", Criticality: "Medium"},
+                    {ID: 15, SerialNumber: "BLR-FU001", Type: "Furniture", Brand: "Godrej", Model: "Executive Chair", Status: "Active", Location: "Bangalore Office", Criticality: "Low"},
+                    {ID: 16, SerialNumber: "MUM-LT005", Type: "Laptop", Brand: "Dell", Model: "Inspiron 15", Status: "Available", Location: "Mumbai Warehouse", Criticality: "Medium"},
+                    {ID: 17, SerialNumber: "DEL-LT006", Type: "Laptop", Brand: "HP", Model: "Pavilion 14", Status: "Available", Location: "Delhi Warehouse", Criticality: "Medium"},
+                    {ID: 18, SerialNumber: "BLR-PR002", Type: "Printer", Brand: "HP", Model: "LaserJet Pro", Status: "Available", Location: "Bangalore Warehouse", Criticality: "Low"},
+                    {ID: 19, SerialNumber: "CHN-LT007", Type: "Laptop", Brand: "Lenovo", Model: "IdeaPad 5", Status: "Available", Location: "Chennai Warehouse", Criticality: "Medium"},
+                    {ID: 20, SerialNumber: "HYD-MN001", Type: "Monitor", Brand: "Samsung", Model: "24 inch LED", Status: "Available", Location: "Hyderabad Warehouse", Criticality: "Low"},
+                    {ID: 21, SerialNumber: "PUN-LT008", Type: "Laptop", Brand: "Acer", Model: "Aspire 5", Status: "Available", Location: "Pune Warehouse", Criticality: "Medium"},
+                    {ID: 22, SerialNumber: "KOL-PR003", Type: "Printer", Brand: "Canon", Model: "PIXMA G3000", Status: "Available", Location: "Kolkata Warehouse", Criticality: "Low"},
+                    {ID: 23, SerialNumber: "BLR-MN002", Type: "Monitor", Brand: "LG", Model: "22 inch IPS", Status: "Available", Location: "Bangalore Warehouse", Criticality: "Low"},
+                    {ID: 24, SerialNumber: "MUM-KB001", Type: "Equipment", Brand: "Logitech", Model: "Wireless Keyboard", Status: "Available", Location: "Mumbai Warehouse", Criticality: "Low"},
+                    {ID: 25, SerialNumber: "DEL-MS001", Type: "Equipment", Brand: "Logitech", Model: "Wireless Mouse", Status: "Available", Location: "Delhi Warehouse", Criticality: "Low"}
+                ];
+                
+                var nextId = 26;
+
+                // Load data from localStorage if available, otherwise use default data
+                var savedAssets = localStorage.getItem('asset360_data');
+                var savedNextId = localStorage.getItem('asset360_nextId');
+
+                if (savedAssets) {
+                    try {
+                        aAssets = JSON.parse(savedAssets);
+                        nextId = savedNextId ? parseInt(savedNextId) : 16;
+                        console.log("Loaded " + aAssets.length + " assets from localStorage");
+                    } catch (e) {
+                        console.log("Error loading saved data, using default assets");
+                    }
+                } else {
+                    console.log("No saved data found, using default India region assets");
+                    // Save default data to localStorage on first load
+                    saveData();
+                }
+
+                // Function to save data to localStorage
+                function saveData() {
+                    try {
+                        localStorage.setItem('asset360_data', JSON.stringify(aAssets));
+                        localStorage.setItem('asset360_nextId', nextId.toString());
+                        console.log("Data saved to localStorage");
+                    } catch (e) {
+                        console.error("Error saving data:", e);
+                    }
+                }
+
+                // Create models
+                var oAssetModel = new sap.ui.model.json.JSONModel({Assets: aAssets});
+                var oKPIModel = new sap.ui.model.json.JSONModel({
+                    totalAssets: aAssets.length,
+                    activeAssets: aAssets.filter(a => a.Status === "Active").length,
+                    availableAssets: aAssets.filter(a => a.Status === "Available").length,
+                    maintenanceAssets: aAssets.filter(a => a.Status === "UnderMaintenance").length,
+                    criticalAssets: aAssets.filter(a => a.Criticality === "Critical").length
+                });
+                
+                // CRUD Functions
+                function createAsset() {
+                    console.log("Create function called");
+                    
+                    var oDialog = new sap.m.Dialog({
+                        title: "Create New Asset",
+                        contentWidth: "500px",
+                        content: [
+                            new sap.m.VBox({
+                                class: "sapUiMediumMargin",
+                                items: [
+                                    new sap.m.Label({text: "Serial Number:"}),
+                                    new sap.m.Input("createSerial", {
+                                        placeholder: "Enter serial number",
+                                        required: true
+                                    }),
+                                    new sap.m.Label({text: "Type:"}),
+                                    new sap.m.ComboBox("createType", {
+                                        items: [
+                                            new sap.ui.core.Item({key: "Laptop", text: "Laptop"}),
+                                            new sap.ui.core.Item({key: "Server", text: "Server"}),
+                                            new sap.ui.core.Item({key: "Printer", text: "Printer"}),
+                                            new sap.ui.core.Item({key: "Vehicle", text: "Vehicle"}),
+                                            new sap.ui.core.Item({key: "Machinery", text: "Machinery"}),
+                                            new sap.ui.core.Item({key: "Equipment", text: "Equipment"}),
+                                            new sap.ui.core.Item({key: "Furniture", text: "Furniture"})
+                                        ]
+                                    }),
+                                    new sap.m.Label({text: "Brand:"}),
+                                    new sap.m.Input("createBrand", {
+                                        placeholder: "Enter brand"
+                                    }),
+                                    new sap.m.Label({text: "Model:"}),
+                                    new sap.m.Input("createModel", {
+                                        placeholder: "Enter model"
+                                    }),
+                                    new sap.m.Label({text: "Location:"}),
+                                    new sap.m.ComboBox("createLocation", {
+                                        placeholder: "Select location",
+                                        editable: true,
+                                        items: [
+                                            new sap.ui.core.Item({key: "Bangalore Office", text: "Bangalore Office"}),
+                                            new sap.ui.core.Item({key: "Mumbai Office", text: "Mumbai Office"}),
+                                            new sap.ui.core.Item({key: "Delhi Office", text: "Delhi Office"}),
+                                            new sap.ui.core.Item({key: "Chennai Office", text: "Chennai Office"}),
+                                            new sap.ui.core.Item({key: "Hyderabad Office", text: "Hyderabad Office"}),
+                                            new sap.ui.core.Item({key: "Pune Office", text: "Pune Office"}),
+                                            new sap.ui.core.Item({key: "Kolkata Office", text: "Kolkata Office"}),
+                                            new sap.ui.core.Item({key: "Bangalore Warehouse", text: "Bangalore Warehouse"}),
+                                            new sap.ui.core.Item({key: "Mumbai Warehouse", text: "Mumbai Warehouse"}),
+                                            new sap.ui.core.Item({key: "Delhi Warehouse", text: "Delhi Warehouse"}),
+                                            new sap.ui.core.Item({key: "Chennai Warehouse", text: "Chennai Warehouse"}),
+                                            new sap.ui.core.Item({key: "Hyderabad Warehouse", text: "Hyderabad Warehouse"}),
+                                            new sap.ui.core.Item({key: "Pune Warehouse", text: "Pune Warehouse"}),
+                                            new sap.ui.core.Item({key: "Kolkata Warehouse", text: "Kolkata Warehouse"}),
+                                            new sap.ui.core.Item({key: "Bangalore Data Center", text: "Bangalore Data Center"}),
+                                            new sap.ui.core.Item({key: "Mumbai Data Center", text: "Mumbai Data Center"}),
+                                            new sap.ui.core.Item({key: "Delhi Fleet Center", text: "Delhi Fleet Center"}),
+                                            new sap.ui.core.Item({key: "Chennai Construction Site", text: "Chennai Construction Site"}),
+                                            new sap.ui.core.Item({key: "Pune Fleet Center", text: "Pune Fleet Center"}),
+                                            new sap.ui.core.Item({key: "Remote Work", text: "Remote Work"})
+                                        ]
+                                    }),
+                                    new sap.m.Label({text: "Status:"}),
+                                    new sap.m.ComboBox("createStatus", {
+                                        selectedKey: "Available",
+                                        items: [
+                                            new sap.ui.core.Item({key: "Available", text: "Available"}),
+                                            new sap.ui.core.Item({key: "Active", text: "Active"}),
+                                            new sap.ui.core.Item({key: "UnderMaintenance", text: "Under Maintenance"}),
+                                            new sap.ui.core.Item({key: "Retired", text: "Retired"})
+                                        ]
+                                    }),
+                                    new sap.m.Label({text: "Criticality:"}),
+                                    new sap.m.ComboBox("createCriticality", {
+                                        selectedKey: "Medium",
+                                        items: [
+                                            new sap.ui.core.Item({key: "Low", text: "Low"}),
+                                            new sap.ui.core.Item({key: "Medium", text: "Medium"}),
+                                            new sap.ui.core.Item({key: "High", text: "High"}),
+                                            new sap.ui.core.Item({key: "Critical", text: "Critical"})
+                                        ]
+                                    })
+                                ]
+                            })
+                        ],
+                        beginButton: new sap.m.Button({
+                            text: "Create Asset",
+                            type: sap.m.ButtonType.Emphasized,
+                            icon: "sap-icon://add",
+                            press: function() {
+                                console.log("Create asset button pressed");
+                                
+                                var sSerial = sap.ui.getCore().byId("createSerial").getValue();
+                                var sType = sap.ui.getCore().byId("createType").getSelectedKey();
+                                var sBrand = sap.ui.getCore().byId("createBrand").getValue();
+                                var sModel = sap.ui.getCore().byId("createModel").getValue();
+                                var sLocation = sap.ui.getCore().byId("createLocation").getValue() || sap.ui.getCore().byId("createLocation").getSelectedKey();
+                                var sStatus = sap.ui.getCore().byId("createStatus").getSelectedKey();
+                                var sCriticality = sap.ui.getCore().byId("createCriticality").getSelectedKey();
+                                
+                                if (!sSerial) {
+                                    MessageBox.error("Serial Number is required!");
+                                    return;
+                                }
+                                
+                                // Create new asset
+                                var oNewAsset = {
+                                    ID: nextId++,
+                                    SerialNumber: sSerial,
+                                    Type: sType || "Laptop",
+                                    Brand: sBrand || "",
+                                    Model: sModel || "",
+                                    Status: sStatus || "Active",
+                                    Location: sLocation || "",
+                                    Criticality: sCriticality || "Medium"
+                                };
+                                
+                                // Get models from the table
+                                var oTable = sap.ui.getCore().byId("assetsTable");
+                                var oModel = oTable.getModel();
+                                var oKPIModel = oTable.getModel("kpi");
+
+                                // Add to model
+                                var aCurrentAssets = oModel.getProperty("/Assets");
+                                aCurrentAssets.push(oNewAsset);
+                                oModel.setProperty("/Assets", aCurrentAssets);
+
+                                // Update global assets array and save to localStorage
+                                aAssets = aCurrentAssets;
+                                saveData();
+
+                                // Update KPIs
+                                oKPIModel.setProperty("/totalAssets", aCurrentAssets.length);
+                                oKPIModel.setProperty("/activeAssets", aCurrentAssets.filter(a => a.Status === "Active").length);
+                                oKPIModel.setProperty("/availableAssets", aCurrentAssets.filter(a => a.Status === "Available").length);
+                                oKPIModel.setProperty("/maintenanceAssets", aCurrentAssets.filter(a => a.Status === "UnderMaintenance").length);
+                                oKPIModel.setProperty("/criticalAssets", aCurrentAssets.filter(a => a.Criticality === "Critical").length);
+
+                                sap.m.MessageToast.show("Asset '" + sSerial + "' created successfully");
+                                console.log("Asset created:", oNewAsset);
+                                oDialog.close();
+                            }
+                        }),
+                        endButton: new sap.m.Button({
+                            text: "Cancel",
+                            press: function() {
+                                oDialog.close();
+                            }
+                        }),
+                        afterClose: function() {
+                            oDialog.destroy();
+                        }
+                    });
+                    
+                    oDialog.open();
+                }
+                
+                function updateAsset() {
+                    console.log("Update function called");
+
+                    var oTable = sap.ui.getCore().byId("assetsTable");
+                    var aSelectedItems = oTable.getSelectedItems();
+
+                    if (aSelectedItems.length === 0) {
+                        MessageBox.warning("Please select an asset to update.");
+                        return;
+                    }
+
+                    var oSelectedItem = aSelectedItems[0];
+                    var oContext = oSelectedItem.getBindingContext();
+                    var oAsset = oContext.getObject();
+
+                    var oDialog = new sap.m.Dialog({
+                        title: "Update Asset: " + oAsset.SerialNumber,
+                        contentWidth: "500px",
+                        content: [
+                            new sap.m.VBox({
+                                class: "sapUiMediumMargin",
+                                items: [
+                                    new sap.m.Label({text: "Serial Number:"}),
+                                    new sap.m.Input("updateSerial", {
+                                        value: oAsset.SerialNumber,
+                                        required: true
+                                    }),
+                                    new sap.m.Label({text: "Type:"}),
+                                    new sap.m.ComboBox("updateType", {
+                                        selectedKey: oAsset.Type,
+                                        items: [
+                                            new sap.ui.core.Item({key: "Laptop", text: "Laptop"}),
+                                            new sap.ui.core.Item({key: "Server", text: "Server"}),
+                                            new sap.ui.core.Item({key: "Printer", text: "Printer"}),
+                                            new sap.ui.core.Item({key: "Vehicle", text: "Vehicle"}),
+                                            new sap.ui.core.Item({key: "Machinery", text: "Machinery"}),
+                                            new sap.ui.core.Item({key: "Equipment", text: "Equipment"}),
+                                            new sap.ui.core.Item({key: "Furniture", text: "Furniture"})
+                                        ]
+                                    }),
+                                    new sap.m.Label({text: "Brand:"}),
+                                    new sap.m.Input("updateBrand", {
+                                        value: oAsset.Brand
+                                    }),
+                                    new sap.m.Label({text: "Model:"}),
+                                    new sap.m.Input("updateModel", {
+                                        value: oAsset.Model
+                                    }),
+                                    new sap.m.Label({text: "Location:"}),
+                                    new sap.m.ComboBox("updateLocation", {
+                                        value: oAsset.Location,
+                                        editable: true,
+                                        items: [
+                                            new sap.ui.core.Item({key: "Bangalore Office", text: "Bangalore Office"}),
+                                            new sap.ui.core.Item({key: "Mumbai Office", text: "Mumbai Office"}),
+                                            new sap.ui.core.Item({key: "Delhi Office", text: "Delhi Office"}),
+                                            new sap.ui.core.Item({key: "Chennai Office", text: "Chennai Office"}),
+                                            new sap.ui.core.Item({key: "Hyderabad Office", text: "Hyderabad Office"}),
+                                            new sap.ui.core.Item({key: "Pune Office", text: "Pune Office"}),
+                                            new sap.ui.core.Item({key: "Kolkata Office", text: "Kolkata Office"}),
+                                            new sap.ui.core.Item({key: "Bangalore Warehouse", text: "Bangalore Warehouse"}),
+                                            new sap.ui.core.Item({key: "Mumbai Warehouse", text: "Mumbai Warehouse"}),
+                                            new sap.ui.core.Item({key: "Delhi Warehouse", text: "Delhi Warehouse"}),
+                                            new sap.ui.core.Item({key: "Chennai Warehouse", text: "Chennai Warehouse"}),
+                                            new sap.ui.core.Item({key: "Hyderabad Warehouse", text: "Hyderabad Warehouse"}),
+                                            new sap.ui.core.Item({key: "Pune Warehouse", text: "Pune Warehouse"}),
+                                            new sap.ui.core.Item({key: "Kolkata Warehouse", text: "Kolkata Warehouse"}),
+                                            new sap.ui.core.Item({key: "Bangalore Data Center", text: "Bangalore Data Center"}),
+                                            new sap.ui.core.Item({key: "Mumbai Data Center", text: "Mumbai Data Center"}),
+                                            new sap.ui.core.Item({key: "Delhi Fleet Center", text: "Delhi Fleet Center"}),
+                                            new sap.ui.core.Item({key: "Chennai Construction Site", text: "Chennai Construction Site"}),
+                                            new sap.ui.core.Item({key: "Pune Fleet Center", text: "Pune Fleet Center"}),
+                                            new sap.ui.core.Item({key: "Remote Work", text: "Remote Work"})
+                                        ]
+                                    }),
+                                    new sap.m.Label({text: "Status:"}),
+                                    new sap.m.ComboBox("updateStatus", {
+                                        selectedKey: oAsset.Status,
+                                        items: [
+                                            new sap.ui.core.Item({key: "Available", text: "Available"}),
+                                            new sap.ui.core.Item({key: "Active", text: "Active"}),
+                                            new sap.ui.core.Item({key: "UnderMaintenance", text: "Under Maintenance"}),
+                                            new sap.ui.core.Item({key: "Retired", text: "Retired"})
+                                        ]
+                                    }),
+                                    new sap.m.Label({text: "Criticality:"}),
+                                    new sap.m.ComboBox("updateCriticality", {
+                                        selectedKey: oAsset.Criticality,
+                                        items: [
+                                            new sap.ui.core.Item({key: "Low", text: "Low"}),
+                                            new sap.ui.core.Item({key: "Medium", text: "Medium"}),
+                                            new sap.ui.core.Item({key: "High", text: "High"}),
+                                            new sap.ui.core.Item({key: "Critical", text: "Critical"})
+                                        ]
+                                    })
+                                ]
+                            })
+                        ],
+                        beginButton: new sap.m.Button({
+                            text: "Update Asset",
+                            type: sap.m.ButtonType.Emphasized,
+                            icon: "sap-icon://edit",
+                            press: function() {
+                                console.log("Update asset button pressed");
+
+                                var sSerial = sap.ui.getCore().byId("updateSerial").getValue();
+                                var sType = sap.ui.getCore().byId("updateType").getSelectedKey();
+                                var sBrand = sap.ui.getCore().byId("updateBrand").getValue();
+                                var sModel = sap.ui.getCore().byId("updateModel").getValue();
+                                var sLocation = sap.ui.getCore().byId("updateLocation").getValue() || sap.ui.getCore().byId("updateLocation").getSelectedKey();
+                                var sStatus = sap.ui.getCore().byId("updateStatus").getSelectedKey();
+                                var sCriticality = sap.ui.getCore().byId("updateCriticality").getSelectedKey();
+
+                                if (!sSerial) {
+                                    MessageBox.error("Serial Number is required!");
+                                    return;
+                                }
+
+                                // Get models from the table
+                                var oTable = sap.ui.getCore().byId("assetsTable");
+                                var oModel = oTable.getModel();
+                                var oKPIModel = oTable.getModel("kpi");
+
+                                // Update asset in model
+                                var aCurrentAssets = oModel.getProperty("/Assets");
+                                var iIndex = aCurrentAssets.findIndex(a => a.ID === oAsset.ID);
+
+                                if (iIndex !== -1) {
+                                    aCurrentAssets[iIndex].SerialNumber = sSerial;
+                                    aCurrentAssets[iIndex].Type = sType;
+                                    aCurrentAssets[iIndex].Brand = sBrand;
+                                    aCurrentAssets[iIndex].Model = sModel;
+                                    aCurrentAssets[iIndex].Location = sLocation;
+                                    aCurrentAssets[iIndex].Status = sStatus;
+                                    aCurrentAssets[iIndex].Criticality = sCriticality;
+
+                                    oModel.setProperty("/Assets", aCurrentAssets);
+
+                                    // Update global assets array and save to localStorage
+                                    aAssets = aCurrentAssets;
+                                    saveData();
+
+                                    // Update KPIs
+                                    oKPIModel.setProperty("/totalAssets", aCurrentAssets.length);
+                                    oKPIModel.setProperty("/activeAssets", aCurrentAssets.filter(a => a.Status === "Active").length);
+                                    oKPIModel.setProperty("/availableAssets", aCurrentAssets.filter(a => a.Status === "Available").length);
+                                    oKPIModel.setProperty("/maintenanceAssets", aCurrentAssets.filter(a => a.Status === "UnderMaintenance").length);
+                                    oKPIModel.setProperty("/criticalAssets", aCurrentAssets.filter(a => a.Criticality === "Critical").length);
+
+                                    sap.m.MessageToast.show("Asset '" + sSerial + "' updated successfully");
+                                    console.log("Asset updated:", aCurrentAssets[iIndex]);
+                                    oDialog.close();
+                                    oTable.removeSelections();
+                                }
+                            }
+                        }),
+                        endButton: new sap.m.Button({
+                            text: "Cancel",
+                            press: function() {
+                                oDialog.close();
+                            }
+                        }),
+                        afterClose: function() {
+                            oDialog.destroy();
+                        }
+                    });
+
+                    oDialog.open();
+                }
+
+                function deleteAsset() {
+                    console.log("Delete function called");
+
+                    try {
+                        var oTable = sap.ui.getCore().byId("assetsTable");
+                        console.log("Table found:", oTable);
+
+                        var aSelectedItems = oTable.getSelectedItems();
+                        console.log("Selected items count:", aSelectedItems.length);
+                        console.log("Selected items:", aSelectedItems);
+
+                        if (aSelectedItems.length === 0) {
+                            console.log("No items selected - showing warning");
+                            sap.m.MessageBox.warning("Please select an asset to delete.");
+                            return;
+                        }
+
+                        var oSelectedItem = aSelectedItems[0];
+                        console.log("Selected item:", oSelectedItem);
+
+                        var oContext = oSelectedItem.getBindingContext();
+                        console.log("Context:", oContext);
+
+                        var oAsset = oContext.getObject();
+                        console.log("Asset data:", oAsset);
+                    
+                    sap.m.MessageBox.confirm("Delete asset: " + oAsset.SerialNumber + "?", {
+                        title: "Confirm Delete",
+                        onClose: function(oAction) {
+                            if (oAction === sap.m.MessageBox.Action.OK) {
+                                // Get models from the table
+                                var oModel = oTable.getModel();
+                                var oKPIModel = oTable.getModel("kpi");
+
+                                // Remove from model
+                                var aCurrentAssets = oModel.getProperty("/Assets");
+                                var iIndex = aCurrentAssets.findIndex(a => a.ID === oAsset.ID);
+                                if (iIndex !== -1) {
+                                    aCurrentAssets.splice(iIndex, 1);
+                                    oModel.setProperty("/Assets", aCurrentAssets);
+
+                                    // Update KPIs
+                                    oKPIModel.setProperty("/totalAssets", aCurrentAssets.length);
+                                    oKPIModel.setProperty("/activeAssets", aCurrentAssets.filter(a => a.Status === "Active").length);
+                                    oKPIModel.setProperty("/maintenanceAssets", aCurrentAssets.filter(a => a.Status === "UnderMaintenance").length);
+                                    oKPIModel.setProperty("/criticalAssets", aCurrentAssets.filter(a => a.Criticality === "Critical").length);
+
+                                    sap.m.MessageToast.show("✅ Asset '" + oAsset.SerialNumber + "' deleted successfully!");
+                                    console.log("Asset deleted:", oAsset);
+                                    oTable.removeSelections();
+                                }
+                            }
+                        }
+                    });
+
+                    } catch (error) {
+                        console.error("Error in deleteAsset function:", error);
+                        sap.m.MessageBox.error("Error: " + error.message);
+                    }
+                }
+                
+                function filterAssets(filterType) {
+                    var oTable = sap.ui.getCore().byId("assetsTable");
+                    var oBinding = oTable.getBinding("items");
+                    var aFilters = [];
+                    
+                    switch(filterType) {
+                        case "active":
+                            aFilters.push(new sap.ui.model.Filter("Status", sap.ui.model.FilterOperator.EQ, "Active"));
+                            break;
+                        case "available":
+                            aFilters.push(new sap.ui.model.Filter("Status", sap.ui.model.FilterOperator.EQ, "Available"));
+                            break;
+                        case "maintenance":
+                            aFilters.push(new sap.ui.model.Filter("Status", sap.ui.model.FilterOperator.EQ, "UnderMaintenance"));
+                            break;
+                        case "critical":
+                            aFilters.push(new sap.ui.model.Filter("Criticality", sap.ui.model.FilterOperator.EQ, "Critical"));
+                            break;
+                    }
+                    
+                    oBinding.filter(aFilters);
+                    var sFilterText = filterType.charAt(0).toUpperCase() + filterType.slice(1);
+                    if (filterType === "all") {
+                        sap.m.MessageToast.show("Showing all assets");
+                    } else {
+                        sap.m.MessageToast.show("Filter applied: " + sFilterText + " assets");
+                    }
+                }
+                
+                // Create page
+                var oPage = new sap.m.Page({
+                    title: "Asset360 Dashboard",
+                    content: [
+                        // KPI Tiles
+                        new sap.m.Panel({
+                            headerText: "Key Performance Indicators",
+                            class: "sapUiResponsiveMargin",
+                            content: [
+                                new sap.ui.layout.Grid({
+                                    defaultSpan: "XL2 L3 M4 S6",
+                                    class: "sapUiMediumMargin",
+                                    content: [
+                                        new sap.m.GenericTile({
+                                            class: "sapUiMediumMargin",
+                                            width: "200px",
+                                            header: "Total Assets",
+                                            subheader: "All registered assets",
+                                            press: function() { filterAssets("all"); },
+                                            tileContent: [
+                                                new sap.m.TileContent({
+                                                    content: new sap.m.NumericContent({
+                                                        value: "{kpi>/totalAssets}",
+                                                        icon: "sap-icon://product",
+                                                        size: sap.m.Size.M
+                                                    })
+                                                })
+                                            ]
+                                        }),
+                                        new sap.m.GenericTile({
+                                            class: "sapUiMediumMargin",
+                                            width: "200px",
+                                            header: "Active Assets",
+                                            subheader: "Currently in use",
+                                            press: function() { filterAssets("active"); },
+                                            tileContent: [
+                                                new sap.m.TileContent({
+                                                    content: new sap.m.NumericContent({
+                                                        value: "{kpi>/activeAssets}",
+                                                        icon: "sap-icon://accept",
+                                                        size: sap.m.Size.M,
+                                                        valueColor: sap.m.ValueColor.Good
+                                                    })
+                                                })
+                                            ]
+                                        }),
+                                        new sap.m.GenericTile({
+                                            class: "sapUiMediumMargin",
+                                            width: "200px",
+                                            header: "Available Assets",
+                                            subheader: "Ready for assignment",
+                                            press: function() { filterAssets("available"); },
+                                            tileContent: [
+                                                new sap.m.TileContent({
+                                                    content: new sap.m.NumericContent({
+                                                        value: "{kpi>/availableAssets}",
+                                                        icon: "sap-icon://inventory",
+                                                        size: sap.m.Size.M,
+                                                        valueColor: sap.m.ValueColor.Neutral
+                                                    })
+                                                })
+                                            ]
+                                        }),
+                                        new sap.m.GenericTile({
+                                            class: "sapUiMediumMargin",
+                                            width: "200px",
+                                            header: "Under Maintenance",
+                                            subheader: "Being serviced",
+                                            press: function() { filterAssets("maintenance"); },
+                                            tileContent: [
+                                                new sap.m.TileContent({
+                                                    content: new sap.m.NumericContent({
+                                                        value: "{kpi>/maintenanceAssets}",
+                                                        icon: "sap-icon://wrench",
+                                                        size: sap.m.Size.M,
+                                                        valueColor: sap.m.ValueColor.Critical
+                                                    })
+                                                })
+                                            ]
+                                        }),
+                                        new sap.m.GenericTile({
+                                            class: "sapUiMediumMargin",
+                                            width: "200px",
+                                            header: "Critical Assets",
+                                            subheader: "High priority items",
+                                            press: function() { filterAssets("critical"); },
+                                            tileContent: [
+                                                new sap.m.TileContent({
+                                                    content: new sap.m.NumericContent({
+                                                        value: "{kpi>/criticalAssets}",
+                                                        icon: "sap-icon://warning",
+                                                        size: sap.m.Size.M,
+                                                        valueColor: sap.m.ValueColor.Error
+                                                    })
+                                                })
+                                            ]
+                                        })
+                                    ]
+                                })
+                            ]
+                        }),
+
+                        // Assets Table
+                        new sap.m.Panel({
+                            headerText: "Asset Inventory - CRUD Operations",
+                            class: "sapUiResponsiveMargin",
+                            content: [
+                                new sap.m.Table("assetsTable", {
+                                    growing: true,
+                                    growingThreshold: 20,
+                                    mode: sap.m.ListMode.MultiSelect,
+                                    includeItemInSelection: false,
+                                    headerToolbar: new sap.m.Toolbar({
+                                        content: [
+                                            new sap.m.Title({
+                                                text: "Assets",
+                                                level: sap.ui.core.TitleLevel.H4
+                                            }),
+                                            new sap.m.ToolbarSpacer(),
+                                            new sap.m.Button({
+                                                text: "Create",
+                                                icon: "sap-icon://add",
+                                                type: sap.m.ButtonType.Emphasized,
+                                                press: createAsset
+                                            }),
+                                            new sap.m.Button({
+                                                text: "Update",
+                                                icon: "sap-icon://edit",
+                                                press: function() {
+                                                    var oTable = sap.ui.getCore().byId("assetsTable");
+                                                    var aSelectedItems = oTable.getSelectedItems();
+
+                                                    if (aSelectedItems.length === 0) {
+                                                        MessageBox.warning("Please select an asset to update.", {
+                                            title: "No Selection"
+                                        });
+                                                        return;
+                                                    }
+
+                                                    if (aSelectedItems.length > 1) {
+                                                        MessageBox.warning("Please select only one asset for update operation.", {
+                                            title: "Multiple Selection"
+                                        });
+                                                        return;
+                                                    }
+
+                                                    updateAsset();
+                                                }
+                                            }),
+
+                                            new sap.m.Button({
+                                                text: "Delete Selected",
+                                                icon: "sap-icon://delete",
+                                                type: sap.m.ButtonType.Reject,
+                                                press: function() {
+                                                    console.log("=== DELETE BUTTON CLICKED ===");
+
+                                                    var oTable = sap.ui.getCore().byId("assetsTable");
+                                                    console.log("Table found:", !!oTable);
+
+                                                    if (!oTable) {
+                                                        MessageBox.error("Table not found!");
+                                                        return;
+                                                    }
+
+                                                    var aSelectedItems = oTable.getSelectedItems();
+                                                    console.log("Selected items count:", aSelectedItems.length);
+                                                    console.log("Selected items:", aSelectedItems);
+
+                                                    if (aSelectedItems.length === 0) {
+                                                        console.log("No items selected - showing warning");
+                                                        MessageBox.warning("Please select one or more assets to delete.", {
+                                            title: "No Selection"
+                                        });
+                                                        return;
+                                                    }
+
+                                                    var sMessage = "Delete " + aSelectedItems.length + " selected asset(s)?";
+                                                    console.log("Showing confirmation dialog:", sMessage);
+
+                                                    MessageBox.confirm(sMessage, {
+                                                        title: "Confirm Delete",
+                                                        onClose: function(sAction) {
+                                                            console.log("Dialog closed with action:", sAction);
+                                                            if (sAction === MessageBox.Action.OK) {
+                                                                console.log("User confirmed deletion");
+                                                                try {
+                                                                    var oModel = oTable.getModel();
+                                                                    console.log("Model found:", !!oModel);
+
+                                                                    var aAssets = oModel.getProperty("/Assets");
+                                                                    console.log("Current assets count:", aAssets.length);
+
+                                                                    // Get IDs of selected assets
+                                                                    var aSelectedIds = [];
+                                                                    aSelectedItems.forEach(function(oItem) {
+                                                                        var oContext = oItem.getBindingContext();
+                                                                        var oAsset = oContext.getObject();
+                                                                        aSelectedIds.push(oAsset.ID);
+                                                                        console.log("Will delete asset:", oAsset.SerialNumber);
+                                                                    });
+
+                                                                    console.log("Selected IDs to delete:", aSelectedIds);
+
+                                                                    // Remove selected assets
+                                                                    var aRemainingAssets = aAssets.filter(function(oAsset) {
+                                                                        return aSelectedIds.indexOf(oAsset.ID) === -1;
+                                                                    });
+
+                                                                    console.log("Remaining assets count:", aRemainingAssets.length);
+
+                                                                    // Update model
+                                                                    oModel.setProperty("/Assets", aRemainingAssets);
+                                                                    console.log("Model updated with remaining assets");
+
+                                                                    // Update global assets array and save to localStorage
+                                                                    aAssets = aRemainingAssets;
+                                                                    saveData();
+
+                                                                    // Update KPIs
+                                                                    var oKPIModel = oTable.getModel("kpi");
+                                                                    console.log("KPI Model found:", !!oKPIModel);
+
+                                                                    oKPIModel.setProperty("/totalAssets", aRemainingAssets.length);
+                                                                    oKPIModel.setProperty("/activeAssets", aRemainingAssets.filter(a => a.Status === "Active").length);
+                                                                    oKPIModel.setProperty("/availableAssets", aRemainingAssets.filter(a => a.Status === "Available").length);
+                                                                    oKPIModel.setProperty("/maintenanceAssets", aRemainingAssets.filter(a => a.Status === "UnderMaintenance").length);
+                                                                    oKPIModel.setProperty("/criticalAssets", aRemainingAssets.filter(a => a.Criticality === "Critical").length);
+
+                                                                    console.log("KPIs updated");
+
+                                                                    sap.m.MessageToast.show(aSelectedItems.length + " asset(s) deleted successfully");
+                                                                    console.log("Success message shown");
+
+                                                                    oTable.removeSelections();
+                                                                    console.log("Table selections cleared");
+
+                                                                } catch (error) {
+                                                                    console.error("Error during deletion:", error);
+                                                                    MessageBox.error("Error deleting assets: " + error.message);
+                                                                }
+                                                            }
+                                                        }
+                                                    });
+                                                }
+                                            })
+                                        ]
+                                    }),
+                                    items: {
+                                        path: "/Assets",
+                                        template: new sap.m.ColumnListItem({
+                                            type: sap.m.ListType.Navigation,
+                                            press: function(oEvent) {
+                                                console.log("Row clicked!");
+                                                var oContext = oEvent.getSource().getBindingContext();
+                                                console.log("Context:", oContext);
+                                                var oAsset = oContext.getObject();
+                                                console.log("Asset:", oAsset);
+                                                console.log("Navigating to detail page for asset ID:", oAsset.ID);
+                                                // Navigate to detail page
+                                                window.location.href = 'simple-detail.html?id=' + oAsset.ID;
+                                            },
+                                            cells: [
+                                                new sap.m.Text({text: "{SerialNumber}"}),
+                                                new sap.m.Text({text: "{Type}"}),
+                                                new sap.m.ObjectStatus({
+                                                    text: "{Status}",
+                                                    state: {
+                                                        path: "Status",
+                                                        formatter: function(status) {
+                                                            switch(status) {
+                                                                case "Active": return sap.ui.core.ValueState.Success;
+                                                                case "Available": return sap.ui.core.ValueState.Information;
+                                                                case "UnderMaintenance": return sap.ui.core.ValueState.Warning;
+                                                                case "Retired": return sap.ui.core.ValueState.Error;
+                                                                default: return sap.ui.core.ValueState.None;
+                                                            }
+                                                        }
+                                                    }
+                                                }),
+                                                new sap.m.Text({text: "{Location}"}),
+                                                new sap.m.ObjectStatus({
+                                                    text: "{Criticality}",
+                                                    state: {
+                                                        path: "Criticality",
+                                                        formatter: function(criticality) {
+                                                            switch(criticality) {
+                                                                case "Critical": return sap.ui.core.ValueState.Error;
+                                                                case "High": return sap.ui.core.ValueState.Warning;
+                                                                case "Medium": return sap.ui.core.ValueState.Information;
+                                                                case "Low": return sap.ui.core.ValueState.Success;
+                                                                default: return sap.ui.core.ValueState.None;
+                                                            }
+                                                        }
+                                                    }
+                                                }),
+                                                new sap.m.Button({
+                                                    text: "View Details",
+                                                    icon: "sap-icon://detail-view",
+                                                    type: sap.m.ButtonType.Transparent,
+                                                    press: function(oEvent) {
+                                                        console.log("Details button clicked!");
+                                                        var oContext = oEvent.getSource().getBindingContext();
+                                                        var oAsset = oContext.getObject();
+                                                        console.log("Navigating to asset:", oAsset.SerialNumber);
+                                                        window.location.href = 'simple-detail.html?id=' + oAsset.ID;
+                                                    }
+                                                })
+                                            ]
+                                        })
+                                    },
+                                    columns: [
+                                        new sap.m.Column({
+                                            header: new sap.m.Text({text: "Serial Number"})
+                                        }),
+                                        new sap.m.Column({
+                                            header: new sap.m.Text({text: "Type"})
+                                        }),
+                                        new sap.m.Column({
+                                            header: new sap.m.Text({text: "Status"})
+                                        }),
+                                        new sap.m.Column({
+                                            header: new sap.m.Text({text: "Location"})
+                                        }),
+                                        new sap.m.Column({
+                                            header: new sap.m.Text({text: "Criticality"})
+                                        }),
+                                        new sap.m.Column({
+                                            header: new sap.m.Text({text: "Actions"}),
+                                            width: "120px"
+                                        })
+                                    ]
+                                })
+                            ]
+                        })
+                    ]
+                });
+
+                // Set models
+                oPage.setModel(oAssetModel);
+                oPage.setModel(oKPIModel, "kpi");
+
+                // Create app
+                var oApp = new sap.m.App({
+                    pages: [oPage]
+                });
+
+                oApp.placeAt("content");
+                console.log("Asset360 Dashboard loaded successfully!");
+
+            } catch (error) {
+                console.error("Error loading dashboard:", error);
+                document.getElementById("content").innerHTML = "<h1>Error: " + error.message + "</h1>";
+            }
+        });
+    </script>
+</body>
+</html>

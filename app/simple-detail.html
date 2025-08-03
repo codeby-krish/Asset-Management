@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Asset Details - Asset360</title>
+    <script
+        id="sap-ui-bootstrap"
+        src="https://ui5.sap.com/1.120.0/resources/sap-ui-core.js"
+        data-sap-ui-theme="sap_horizon"
+        data-sap-ui-libs="sap.m,sap.ui.layout"
+        data-sap-ui-compatVersion="edge"
+        data-sap-ui-async="true">
+    </script>
+</head>
+<body class="sapUiBody">
+    <div id="content"></div>
+    <script>
+        sap.ui.getCore().attachInit(function() {
+            console.log("Starting Simple Asset Detail Page...");
+            
+            try {
+                // Get asset ID from URL
+                var urlParams = new URLSearchParams(window.location.search);
+                var assetId = urlParams.get('id');
+                console.log("Asset ID:", assetId);
+                
+                if (!assetId) {
+                    window.location.href = 'index.html';
+                    return;
+                }
+                
+                // Load actual asset data from localStorage
+                var aAssets = [];
+                try {
+                    var savedAssets = localStorage.getItem('asset360_data');
+                    console.log("Raw localStorage data:", savedAssets);
+                    if (savedAssets) {
+                        aAssets = JSON.parse(savedAssets);
+                        console.log("Parsed assets:", aAssets);
+                        console.log("Total assets loaded:", aAssets.length);
+                    } else {
+                        console.log("No assets found in localStorage");
+                    }
+                } catch (e) {
+                    console.error("Error loading assets:", e);
+                }
+
+                // Find the specific asset
+                console.log("Looking for asset ID:", assetId, "Type:", typeof assetId);
+                var asset = aAssets.find(function(a) {
+                    console.log("Checking asset:", a.ID, "Type:", typeof a.ID);
+                    return a.ID == assetId;
+                });
+
+                if (!asset) {
+                    console.error("Asset not found with ID:", assetId);
+                    console.log("Available asset IDs:", aAssets.map(function(a) { return a.ID; }));
+                    sap.m.MessageToast.show("Asset not found. Redirecting to dashboard...");
+                    setTimeout(function() {
+                        window.location.href = 'index.html';
+                    }, 2000);
+                    return;
+                }
+
+                // Enhanced assignment logic based on status
+                function getAssignmentInfo(asset) {
+                    // Comprehensive assignment data for all assets
+                    var assignmentData = {
+                        // Active Assets - Currently assigned
+                        "BLR-LT001": {AssignedTo: "Rajesh Kumar", EmployeeID: "EMP001234", Department: "Software Development"},
+                        "MUM-LT002": {AssignedTo: "Priya Sharma", EmployeeID: "EMP002156", Department: "Finance"},
+                        "DEL-VH001": {AssignedTo: "Amit Singh", EmployeeID: "EMP003789", Department: "Sales"},
+                        "BLR-SV001": {AssignedTo: "IT Infrastructure Team", EmployeeID: "TEAM001", Department: "IT Operations"},
+                        "DEL-LT004": {AssignedTo: "Neha Gupta", EmployeeID: "EMP004567", Department: "Marketing"},
+                        "PUN-VH003": {AssignedTo: "Vikram Reddy", EmployeeID: "EMP005678", Department: "Sales"},
+                        "BLR-FU001": {AssignedTo: "Anita Desai", EmployeeID: "EMP006789", Department: "Administration"},
+
+                        // Under Maintenance Assets - Show current owner
+                        "CHN-MC001": {AssignedTo: "Suresh Babu", EmployeeID: "EMP007890", Department: "Construction"},
+                        "HYD-EQ002": {AssignedTo: "Kavitha Nair", EmployeeID: "EMP008901", Department: "Operations"},
+
+                        // Retired Assets - Show previous owner
+                        "CHN-MC002": {AssignedTo: "Previously: Ramesh Iyer", EmployeeID: "EMP009012", Department: "Construction"},
+
+                        // Available Assets - Unassigned
+                        "MUM-LT005": {AssignedTo: "Unassigned", EmployeeID: "", Department: ""},
+                        "DEL-LT006": {AssignedTo: "Unassigned", EmployeeID: "", Department: ""},
+                        "BLR-PR002": {AssignedTo: "Unassigned", EmployeeID: "", Department: ""},
+                        "CHN-LT007": {AssignedTo: "Unassigned", EmployeeID: "", Department: ""},
+                        "HYD-MN001": {AssignedTo: "Unassigned", EmployeeID: "", Department: ""},
+                        "PUN-LT008": {AssignedTo: "Unassigned", EmployeeID: "", Department: ""},
+                        "KOL-PR003": {AssignedTo: "Unassigned", EmployeeID: "", Department: ""},
+                        "BLR-MN002": {AssignedTo: "Unassigned", EmployeeID: "", Department: ""},
+                        "MUM-KB001": {AssignedTo: "Unassigned", EmployeeID: "", Department: ""},
+                        "DEL-MS001": {AssignedTo: "Unassigned", EmployeeID: "", Department: ""}
+                    };
+
+                    return assignmentData[asset.SerialNumber] || {
+                        AssignedTo: asset.Status === "Available" ? "Unassigned" :
+                                   asset.Status === "Retired" ? "Previously: Unknown User" :
+                                   "Default User",
+                        EmployeeID: asset.Status === "Available" ? "" : "EMP000000",
+                        Department: asset.Status === "Available" ? "" : "General"
+                    };
+                }
+
+                // Don't override assignment info - use actual asset data
+                // Only set defaults if fields are missing
+                if (!asset.AssignedTo) {
+                    asset.AssignedTo = asset.Status === "Available" ? "Unassigned" : "Unknown User";
+                }
+                if (!asset.EmployeeID) {
+                    asset.EmployeeID = "";
+                }
+                if (!asset.Department) {
+                    asset.Department = asset.Status === "Available" ? "" : "General";
+                }
+
+                // Add other missing fields
+                if (!asset.PurchaseDate) asset.PurchaseDate = "2023-01-15";
+                if (!asset.PurchasePrice) asset.PurchasePrice = "₹50,000";
+                if (!asset.WarrantyUntil) asset.WarrantyUntil = "2026-01-15";
+                if (!asset.Description) asset.Description = "Standard business asset for operational use";
+
+                console.log("Asset loaded:", asset);
+                console.log("Asset Status:", asset.Status);
+                console.log("Is Available?", asset.Status === "Available");
+
+                // Debug alert for Available assets
+                if (asset.Status === "Available") {
+                    console.log("🎯 AVAILABLE ASSET DETECTED - Assign button should appear!");
+                }
+
+                // Assignment dialog function with modern UI
+                function showAssignmentDialog() {
+                    var oDialog = new sap.m.Dialog({
+                        title: "Assign Asset",
+                        contentWidth: "480px",
+                        contentHeight: "auto",
+                        draggable: true,
+                        resizable: true,
+                        content: [
+                            new sap.m.VBox({
+                                class: "sapUiLargeMargin",
+                                items: [
+                                    // Asset Info Header
+                                    new sap.m.Panel({
+                                        headerText: "Asset Information",
+                                        class: "sapUiResponsiveMargin",
+                                        content: [
+                                            new sap.m.HBox({
+                                                items: [
+                                                    new sap.m.VBox({
+                                                        items: [
+                                                            new sap.m.Label({text: "Serial Number:", class: "sapUiTinyMarginBottom"}),
+                                                            new sap.m.Text({text: asset.SerialNumber, class: "sapUiMediumMarginBottom"})
+                                                        ],
+                                                        class: "sapUiMediumMarginEnd"
+                                                    }),
+                                                    new sap.m.VBox({
+                                                        items: [
+                                                            new sap.m.Label({text: "Type:", class: "sapUiTinyMarginBottom"}),
+                                                            new sap.m.Text({text: asset.Type + " - " + asset.Brand + " " + asset.Model})
+                                                        ]
+                                                    })
+                                                ],
+                                                class: "sapUiMediumMargin"
+                                            })
+                                        ]
+                                    }),
+
+                                    // Assignment Form
+                                    new sap.m.Panel({
+                                        headerText: "Assignment Details",
+                                        class: "sapUiResponsiveMargin",
+                                        content: [
+                                            new sap.m.VBox({
+                                                items: [
+                                                    new sap.m.Label({
+                                                        text: "Employee Name:",
+                                                        class: "sapUiTinyMarginTop sapUiTinyMarginBottom",
+                                                        required: true
+                                                    }),
+                                                    new sap.m.Input("assignEmployeeName", {
+                                                        placeholder: "Enter employee full name",
+                                                        required: true,
+                                                        class: "sapUiMediumMarginBottom"
+                                                    }),
+
+                                                    new sap.m.Label({
+                                                        text: "Employee ID:",
+                                                        class: "sapUiTinyMarginBottom",
+                                                        required: true
+                                                    }),
+                                                    new sap.m.Input("assignEmployeeID", {
+                                                        placeholder: "e.g., EMP001234",
+                                                        required: true,
+                                                        class: "sapUiMediumMarginBottom"
+                                                    }),
+
+                                                    new sap.m.Label({
+                                                        text: "Department:",
+                                                        class: "sapUiTinyMarginBottom"
+                                                    }),
+                                                    new sap.m.ComboBox("assignDepartment", {
+                                                        placeholder: "Select department",
+                                                        class: "sapUiMediumMarginBottom",
+                                                        items: [
+                                                            new sap.ui.core.Item({key: "Software Development", text: "Software Development"}),
+                                                            new sap.ui.core.Item({key: "Finance", text: "Finance"}),
+                                                            new sap.ui.core.Item({key: "Sales", text: "Sales"}),
+                                                            new sap.ui.core.Item({key: "Marketing", text: "Marketing"}),
+                                                            new sap.ui.core.Item({key: "Human Resources", text: "Human Resources"}),
+                                                            new sap.ui.core.Item({key: "IT Operations", text: "IT Operations"}),
+                                                            new sap.ui.core.Item({key: "Design", text: "Design"}),
+                                                            new sap.ui.core.Item({key: "Analytics", text: "Analytics"}),
+                                                            new sap.ui.core.Item({key: "Infrastructure", text: "Infrastructure"}),
+                                                            new sap.ui.core.Item({key: "Business Development", text: "Business Development"})
+                                                        ]
+                                                    }),
+
+                                                    new sap.m.Label({
+                                                        text: "Assignment Location:",
+                                                        class: "sapUiTinyMarginBottom"
+                                                    }),
+                                                    new sap.m.ComboBox("assignLocation", {
+                                                        placeholder: "Select new location (optional)",
+                                                        items: [
+                                                            new sap.ui.core.Item({key: "Bangalore Office", text: "Bangalore Office"}),
+                                                            new sap.ui.core.Item({key: "Mumbai Office", text: "Mumbai Office"}),
+                                                            new sap.ui.core.Item({key: "Delhi Office", text: "Delhi Office"}),
+                                                            new sap.ui.core.Item({key: "Chennai Office", text: "Chennai Office"}),
+                                                            new sap.ui.core.Item({key: "Hyderabad Office", text: "Hyderabad Office"}),
+                                                            new sap.ui.core.Item({key: "Pune Office", text: "Pune Office"}),
+                                                            new sap.ui.core.Item({key: "Kolkata Office", text: "Kolkata Office"}),
+                                                            new sap.ui.core.Item({key: "Remote Work", text: "Remote Work"})
+                                                        ]
+                                                    })
+                                                ],
+                                                class: "sapUiMediumMargin"
+                                            })
+                                        ]
+                                    })
+                                ]
+                            })
+                        ],
+                        beginButton: new sap.m.Button({
+                            text: "Assign Asset",
+                            type: sap.m.ButtonType.Emphasized,
+                            icon: "sap-icon://person-placeholder",
+                            press: function() {
+                                var sEmployeeName = sap.ui.getCore().byId("assignEmployeeName").getValue();
+                                var sEmployeeID = sap.ui.getCore().byId("assignEmployeeID").getValue();
+                                var sDepartment = sap.ui.getCore().byId("assignDepartment").getSelectedKey();
+                                var sLocation = sap.ui.getCore().byId("assignLocation").getSelectedKey();
+
+                                if (!sEmployeeName || !sEmployeeID) {
+                                    sap.m.MessageToast.show("Please fill all required fields");
+                                    return;
+                                }
+
+                                // Update asset assignment
+                                asset.AssignedTo = sEmployeeName;
+                                asset.EmployeeID = sEmployeeID;
+                                asset.Department = sDepartment || "General";
+                                asset.Status = "Active";
+                                if (sLocation) {
+                                    asset.Location = sLocation;
+                                }
+
+                                // Update in localStorage
+                                try {
+                                    var savedAssets = localStorage.getItem('asset360_data');
+                                    if (savedAssets) {
+                                        var allAssets = JSON.parse(savedAssets);
+                                        var assetIndex = allAssets.findIndex(function(a) { return a.ID == asset.ID; });
+                                        if (assetIndex !== -1) {
+                                            allAssets[assetIndex] = asset;
+                                            localStorage.setItem('asset360_data', JSON.stringify(allAssets));
+                                        }
+                                    }
+                                } catch (e) {
+                                    console.error("Error saving assignment:", e);
+                                }
+
+                                sap.m.MessageToast.show("Asset " + asset.SerialNumber + " successfully assigned to " + sEmployeeName);
+                                oDialog.close();
+
+                                // Refresh the page to show updated assignment
+                                setTimeout(function() {
+                                    window.location.reload();
+                                }, 1000);
+                            }
+                        }),
+                        endButton: new sap.m.Button({
+                            text: "Cancel",
+                            press: function() {
+                                oDialog.close();
+                            }
+                        }),
+                        afterClose: function() {
+                            oDialog.destroy();
+                        }
+                    });
+
+                    oDialog.open();
+                }
+
+                // Add Service Record Dialog Function
+                function showAddServiceRecordDialog() {
+                    console.log("Opening service record dialog for asset:", asset.SerialNumber);
+
+                    var oServiceDialog = new sap.m.Dialog({
+                        title: "Add Service Record",
+                        contentWidth: "520px",
+                        contentHeight: "auto",
+                        draggable: true,
+                        resizable: true,
+                        content: [
+                            new sap.m.VBox({
+                                class: "sapUiLargeMargin",
+                                items: [
+                                    // Asset Info Header
+                                    new sap.m.Panel({
+                                        headerText: "Asset Information",
+                                        class: "sapUiResponsiveMargin",
+                                        backgroundDesign: sap.m.BackgroundDesign.Translucent,
+                                        content: [
+                                            new sap.m.HBox({
+                                                items: [
+                                                    new sap.m.VBox({
+                                                        items: [
+                                                            new sap.m.Label({text: "Asset:", class: "sapUiTinyMarginBottom"}),
+                                                            new sap.m.Text({text: asset.SerialNumber + " - " + asset.Type, class: "sapUiMediumMarginBottom"})
+                                                        ],
+                                                        class: "sapUiMediumMarginEnd"
+                                                    }),
+                                                    new sap.m.VBox({
+                                                        items: [
+                                                            new sap.m.Label({text: "Current Status:", class: "sapUiTinyMarginBottom"}),
+                                                            new sap.m.ObjectStatus({
+                                                                text: asset.Status,
+                                                                state: asset.Status === "Active" ? sap.ui.core.ValueState.Success :
+                                                                       asset.Status === "Available" ? sap.ui.core.ValueState.Information :
+                                                                       asset.Status === "UnderMaintenance" ? sap.ui.core.ValueState.Warning :
+                                                                       sap.ui.core.ValueState.None
+                                                            })
+                                                        ]
+                                                    })
+                                                ],
+                                                class: "sapUiMediumMargin"
+                                            })
+                                        ]
+                                    }),
+
+                                    // Service Details Form
+                                    new sap.m.Panel({
+                                        headerText: "Service Details",
+                                        class: "sapUiResponsiveMargin",
+                                        backgroundDesign: sap.m.BackgroundDesign.Translucent,
+                                        content: [
+                                            new sap.m.VBox({
+                                                items: [
+                                                    new sap.m.Label({
+                                                        text: "Service Type:",
+                                                        class: "sapUiTinyMarginTop sapUiTinyMarginBottom",
+                                                        required: true
+                                                    }),
+                                                    new sap.m.ComboBox("serviceType", {
+                                                        placeholder: "Select service type",
+                                                        required: true,
+                                                        class: "sapUiMediumMarginBottom",
+                                                        items: [
+                                                            new sap.ui.core.Item({key: "Preventive Maintenance", text: "Preventive Maintenance"}),
+                                                            new sap.ui.core.Item({key: "Corrective Maintenance", text: "Corrective Maintenance"}),
+                                                            new sap.ui.core.Item({key: "Emergency Repair", text: "Emergency Repair"}),
+                                                            new sap.ui.core.Item({key: "Software Update", text: "Software Update"}),
+                                                            new sap.ui.core.Item({key: "Hardware Upgrade", text: "Hardware Upgrade"}),
+                                                            new sap.ui.core.Item({key: "Cleaning", text: "Cleaning"}),
+                                                            new sap.ui.core.Item({key: "Inspection", text: "Inspection"}),
+                                                            new sap.ui.core.Item({key: "Calibration", text: "Calibration"})
+                                                        ]
+                                                    }),
+
+                                                    new sap.m.Label({
+                                                        text: "Service Date:",
+                                                        class: "sapUiTinyMarginBottom",
+                                                        required: true
+                                                    }),
+                                                    new sap.m.DatePicker("serviceDate", {
+                                                        value: new Date().toISOString().split('T')[0],
+                                                        required: true,
+                                                        class: "sapUiMediumMarginBottom",
+                                                        displayFormat: "dd/MM/yyyy"
+                                                    }),
+
+                                                    new sap.m.Label({
+                                                        text: "Service Description:",
+                                                        class: "sapUiTinyMarginBottom",
+                                                        required: true
+                                                    }),
+                                                    new sap.m.TextArea("serviceDescription", {
+                                                        placeholder: "Describe the service performed, issues found, and actions taken...",
+                                                        required: true,
+                                                        rows: 4,
+                                                        class: "sapUiMediumMarginBottom"
+                                                    }),
+
+                                                    new sap.m.Label({
+                                                        text: "Service Cost (₹):",
+                                                        class: "sapUiTinyMarginBottom"
+                                                    }),
+                                                    new sap.m.Input("serviceCost", {
+                                                        placeholder: "Enter service cost (optional)",
+                                                        type: sap.m.InputType.Number,
+                                                        class: "sapUiMediumMarginBottom"
+                                                    }),
+
+                                                    new sap.m.Label({
+                                                        text: "Service Provider:",
+                                                        class: "sapUiTinyMarginBottom"
+                                                    }),
+                                                    new sap.m.ComboBox("serviceProvider", {
+                                                        placeholder: "Select or enter service provider",
+                                                        editable: true,
+                                                        class: "sapUiMediumMarginBottom",
+                                                        items: [
+                                                            new sap.ui.core.Item({key: "Internal IT Team", text: "Internal IT Team"}),
+                                                            new sap.ui.core.Item({key: "Dell Support", text: "Dell Support"}),
+                                                            new sap.ui.core.Item({key: "HP Service Center", text: "HP Service Center"}),
+                                                            new sap.ui.core.Item({key: "Lenovo Care", text: "Lenovo Care"}),
+                                                            new sap.ui.core.Item({key: "Local Vendor", text: "Local Vendor"}),
+                                                            new sap.ui.core.Item({key: "Third Party Service", text: "Third Party Service"})
+                                                        ]
+                                                    }),
+
+                                                    new sap.m.Label({
+                                                        text: "Technician Notes:",
+                                                        class: "sapUiTinyMarginBottom"
+                                                    }),
+                                                    new sap.m.TextArea("technicianNotes", {
+                                                        placeholder: "Additional technical notes, parts replaced, recommendations...",
+                                                        rows: 3,
+                                                        class: "sapUiMediumMarginBottom"
+                                                    }),
+
+                                                    new sap.m.Label({
+                                                        text: "Priority:",
+                                                        class: "sapUiTinyMarginBottom"
+                                                    }),
+                                                    new sap.m.ComboBox("servicePriority", {
+                                                        selectedKey: "Medium",
+                                                        items: [
+                                                            new sap.ui.core.Item({key: "Low", text: "Low"}),
+                                                            new sap.ui.core.Item({key: "Medium", text: "Medium"}),
+                                                            new sap.ui.core.Item({key: "High", text: "High"}),
+                                                            new sap.ui.core.Item({key: "Critical", text: "Critical"})
+                                                        ]
+                                                    })
+                                                ],
+                                                class: "sapUiMediumMargin"
+                                            })
+                                        ]
+                                    })
+                                ]
+                            })
+                        ],
+                        beginButton: new sap.m.Button({
+                            text: "Add Service Record",
+                            type: sap.m.ButtonType.Emphasized,
+                            icon: "sap-icon://add",
+                            press: function() {
+                                var sServiceType = sap.ui.getCore().byId("serviceType").getSelectedKey();
+                                var sServiceDate = sap.ui.getCore().byId("serviceDate").getValue();
+                                var sServiceDescription = sap.ui.getCore().byId("serviceDescription").getValue();
+                                var sServiceCost = sap.ui.getCore().byId("serviceCost").getValue();
+                                var sServiceProvider = sap.ui.getCore().byId("serviceProvider").getValue() || sap.ui.getCore().byId("serviceProvider").getSelectedKey();
+                                var sTechnicianNotes = sap.ui.getCore().byId("technicianNotes").getValue();
+                                var sServicePriority = sap.ui.getCore().byId("servicePriority").getSelectedKey();
+
+                                // Validation
+                                if (!sServiceType || !sServiceDate || !sServiceDescription) {
+                                    sap.m.MessageToast.show("Please fill all required fields");
+                                    return;
+                                }
+
+                                // Create service record object
+                                var oServiceRecord = {
+                                    ID: Date.now(), // Simple ID generation
+                                    AssetID: asset.ID,
+                                    AssetSerialNumber: asset.SerialNumber,
+                                    ServiceType: sServiceType,
+                                    ServiceDate: sServiceDate,
+                                    Description: sServiceDescription,
+                                    ServiceCost: sServiceCost ? parseFloat(sServiceCost) : 0,
+                                    Currency: "INR",
+                                    ServiceProvider: sServiceProvider || "Not Specified",
+                                    TechnicianNotes: sTechnicianNotes || "",
+                                    Priority: sServicePriority,
+                                    Status: "Completed",
+                                    CreatedAt: new Date().toISOString()
+                                };
+
+                                // Save to localStorage
+                                try {
+                                    var existingRecords = localStorage.getItem('asset360_service_records');
+                                    var serviceRecords = existingRecords ? JSON.parse(existingRecords) : [];
+                                    serviceRecords.push(oServiceRecord);
+                                    localStorage.setItem('asset360_service_records', JSON.stringify(serviceRecords));
+
+                                    console.log("Service record saved:", oServiceRecord);
+
+                                    sap.m.MessageToast.show("Service record added successfully for " + asset.SerialNumber);
+                                    oServiceDialog.close();
+
+                                    // Refresh the page to show updated service history
+                                    setTimeout(function() {
+                                        window.location.reload();
+                                    }, 1500);
+
+                                } catch (e) {
+                                    console.error("Error saving service record:", e);
+                                    sap.m.MessageToast.show("Error saving service record. Please try again.");
+                                }
+                            }
+                        }),
+                        endButton: new sap.m.Button({
+                            text: "Cancel",
+                            press: function() {
+                                oServiceDialog.close();
+                            }
+                        }),
+                        afterClose: function() {
+                            oServiceDialog.destroy();
+                        }
+                    });
+
+                    oServiceDialog.open();
+                }
+
+                // Load and display service history
+                function loadServiceHistory() {
+                    try {
+                        var existingRecords = localStorage.getItem('asset360_service_records');
+                        var allServiceRecords = existingRecords ? JSON.parse(existingRecords) : [];
+
+                        // Filter records for this asset
+                        var assetServiceRecords = allServiceRecords.filter(function(record) {
+                            return record.AssetID == asset.ID || record.AssetSerialNumber === asset.SerialNumber;
+                        });
+
+                        console.log("Service records for asset " + asset.SerialNumber + ":", assetServiceRecords);
+                        return assetServiceRecords;
+
+                    } catch (e) {
+                        console.error("Error loading service records:", e);
+                        return [];
+                    }
+                }
+
+                // Create header content array
+                var aHeaderContent = [
+                    new sap.m.ObjectStatus({
+                        text: asset.Status,
+                        state: asset.Status === "Active" ? sap.ui.core.ValueState.Success :
+                               asset.Status === "Available" ? sap.ui.core.ValueState.Information :
+                               asset.Status === "UnderMaintenance" ? sap.ui.core.ValueState.Warning :
+                               asset.Status === "Retired" ? sap.ui.core.ValueState.Error :
+                               sap.ui.core.ValueState.None
+                    }),
+                    new sap.m.ObjectStatus({
+                        text: asset.Criticality,
+                        state: asset.Criticality === "Critical" ? sap.ui.core.ValueState.Error :
+                               asset.Criticality === "High" ? sap.ui.core.ValueState.Warning :
+                               asset.Criticality === "Medium" ? sap.ui.core.ValueState.Information :
+                               sap.ui.core.ValueState.Success
+                    })
+                ];
+
+                // Add Assign button for Available assets
+                if (asset.Status === "Available") {
+                    console.log("Adding assign button for Available asset");
+                    aHeaderContent.push(new sap.m.Button({
+                        text: "Assign Asset",
+                        icon: "sap-icon://person-placeholder",
+                        type: sap.m.ButtonType.Emphasized,
+                        press: function() {
+                            showAssignmentDialog();
+                        }
+                    }));
+                }
+
+                // Create clean detail page
+                var oPage = new sap.m.Page({
+                    title: asset.SerialNumber + " - " + asset.Type,
+                    showNavButton: true,
+                    navButtonPress: function() {
+                        window.location.href = 'index.html';
+                    },
+                    headerContent: aHeaderContent,
+                    content: [
+                        // Asset Overview Card with modern styling
+                        new sap.m.Panel({
+                            headerText: "Asset Overview",
+                            class: "sapUiResponsiveMargin",
+                            backgroundDesign: sap.m.BackgroundDesign.Translucent,
+                            content: [
+                                new sap.ui.layout.Grid({
+                                    defaultSpan: "XL6 L6 M12 S12",
+                                    class: "sapUiMediumMargin",
+                                    content: [
+                                        // Left Column
+                                        new sap.m.VBox({
+                                            items: [
+                                                new sap.m.ObjectAttribute({
+                                                    title: "Serial Number",
+                                                    text: asset.SerialNumber
+                                                }),
+                                                new sap.m.ObjectAttribute({
+                                                    title: "Asset Type",
+                                                    text: asset.Type
+                                                }),
+                                                new sap.m.ObjectAttribute({
+                                                    title: "Brand",
+                                                    text: asset.Brand
+                                                }),
+                                                new sap.m.ObjectAttribute({
+                                                    title: "Model",
+                                                    text: asset.Model
+                                                })
+                                            ]
+                                        }),
+                                        // Right Column
+                                        new sap.m.VBox({
+                                            items: [
+                                                new sap.m.ObjectAttribute({
+                                                    title: "Status",
+                                                    text: asset.Status
+                                                }),
+                                                new sap.m.ObjectAttribute({
+                                                    title: "Location",
+                                                    text: asset.Location
+                                                }),
+                                                new sap.m.ObjectAttribute({
+                                                    title: "Criticality",
+                                                    text: asset.Criticality
+                                                }),
+                                                new sap.m.ObjectAttribute({
+                                                    title: "Description",
+                                                    text: asset.Description
+                                                })
+                                            ]
+                                        })
+                                    ]
+                                })
+                            ]
+                        }),
+                        
+                        // Assignment & Purchase Information
+                        new sap.ui.layout.Grid({
+                            defaultSpan: "XL6 L6 M12 S12",
+                            class: "sapUiResponsiveMargin",
+                            content: [
+                                // Assignment Information Card - Dynamic based on status
+                                new sap.m.Panel({
+                                    headerText: asset.Status === "Available" ? "Assignment Status" :
+                                               asset.Status === "Retired" ? "Previous Assignment" :
+                                               asset.Status === "UnderMaintenance" ? "Current Owner" :
+                                               "Current Assignment",
+                                    content: [
+                                        new sap.m.VBox({
+                                            class: "sapUiMediumMargin",
+                                            items: [
+                                                new sap.m.ObjectAttribute({
+                                                    title: asset.Status === "Available" ? "Status" :
+                                                           asset.Status === "Retired" ? "Previously Assigned To" :
+                                                           asset.Status === "UnderMaintenance" ? "Owner" :
+                                                           "Assigned To",
+                                                    text: asset.AssignedTo
+                                                }),
+                                                asset.EmployeeID ? new sap.m.ObjectAttribute({
+                                                    title: "Employee ID",
+                                                    text: asset.EmployeeID
+                                                }) : null,
+                                                asset.Department ? new sap.m.ObjectAttribute({
+                                                    title: "Department",
+                                                    text: asset.Department
+                                                }) : null,
+                                                // Show additional info for maintenance status
+                                                asset.Status === "UnderMaintenance" ? new sap.m.ObjectAttribute({
+                                                    title: "Maintenance Status",
+                                                    text: "Asset temporarily unavailable for service"
+                                                }) : null
+                                            ].filter(Boolean)
+                                        })
+                                    ]
+                                }),
+                                // Purchase Information Card
+                                new sap.m.Panel({
+                                    headerText: "Purchase Details",
+                                    content: [
+                                        new sap.m.VBox({
+                                            class: "sapUiMediumMargin",
+                                            items: [
+                                                new sap.m.ObjectAttribute({
+                                                    title: "Purchase Date",
+                                                    text: asset.PurchaseDate
+                                                }),
+                                                new sap.m.ObjectAttribute({
+                                                    title: "Purchase Price",
+                                                    text: asset.PurchasePrice
+                                                }),
+                                                new sap.m.ObjectAttribute({
+                                                    title: "Warranty Until",
+                                                    text: asset.WarrantyUntil
+                                                })
+                                            ]
+                                        })
+                                    ]
+                                })
+                            ]
+                        }),
+                        
+                        // Service History Section
+                        new sap.m.Panel({
+                            headerText: "Service History",
+                            class: "sapUiResponsiveMargin",
+                            headerToolbar: new sap.m.Toolbar({
+                                content: [
+                                    new sap.m.Title({
+                                        text: "Service History",
+                                        level: sap.ui.core.TitleLevel.H4
+                                    }),
+                                    new sap.m.ToolbarSpacer(),
+                                    new sap.m.Button({
+                                        text: "Add Service Record",
+                                        icon: "sap-icon://add",
+                                        type: sap.m.ButtonType.Emphasized,
+                                        press: function() {
+                                            showAddServiceRecordDialog();
+                                        }
+                                    })
+                                ]
+                            }),
+                            content: [
+                                (function() {
+                                    // Load service records for this asset
+                                    var serviceRecords = loadServiceHistory();
+
+                                    if (serviceRecords.length === 0) {
+                                        return new sap.m.VBox({
+                                            class: "sapUiMediumMargin",
+                                            items: [
+                                                new sap.ui.core.Icon({
+                                                    src: "sap-icon://wrench",
+                                                    size: "3rem",
+                                                    color: "#6a6a6a",
+                                                    class: "sapUiMediumMarginBottom"
+                                                }),
+                                                new sap.m.Text({
+                                                    text: "No service records found for this asset.",
+                                                    class: "sapUiMediumMarginBottom"
+                                                }),
+                                                new sap.m.Text({
+                                                    text: "Click 'Add Service Record' to create the first service entry.",
+                                                    class: "sapUiTinyText"
+                                                })
+                                            ],
+                                            alignItems: sap.m.FlexAlignItems.Center,
+                                            justifyContent: sap.m.FlexJustifyContent.Center
+                                        });
+                                    }
+
+                                    // Create list items from service records
+                                    var listItems = serviceRecords.map(function(record) {
+                                        var serviceIcon = "sap-icon://wrench";
+                                        switch(record.ServiceType) {
+                                            case "Preventive Maintenance":
+                                                serviceIcon = "sap-icon://calendar";
+                                                break;
+                                            case "Corrective Maintenance":
+                                            case "Emergency Repair":
+                                                serviceIcon = "sap-icon://technical-object";
+                                                break;
+                                            case "Software Update":
+                                                serviceIcon = "sap-icon://download";
+                                                break;
+                                            case "Hardware Upgrade":
+                                                serviceIcon = "sap-icon://add-equipment";
+                                                break;
+                                            case "Cleaning":
+                                                serviceIcon = "sap-icon://washing-machine";
+                                                break;
+                                            case "Inspection":
+                                                serviceIcon = "sap-icon://inspect";
+                                                break;
+                                            case "Calibration":
+                                                serviceIcon = "sap-icon://settings";
+                                                break;
+                                        }
+
+                                        var costText = record.ServiceCost > 0 ? " • ₹" + record.ServiceCost.toLocaleString() : "";
+                                        var formattedDate = new Date(record.ServiceDate).toLocaleDateString('en-IN');
+
+                                        return new sap.m.StandardListItem({
+                                            title: record.Description,
+                                            description: record.ServiceType + " • " + formattedDate + costText +
+                                                        (record.ServiceProvider !== "Not Specified" ? " • " + record.ServiceProvider : ""),
+                                            info: record.Status,
+                                            infoState: record.Status === "Completed" ? sap.ui.core.ValueState.Success :
+                                                      record.Status === "In Progress" ? sap.ui.core.ValueState.Warning :
+                                                      sap.ui.core.ValueState.Information,
+                                            icon: serviceIcon,
+                                            press: function() {
+                                                // Show detailed service record info
+                                                sap.m.MessageToast.show("Service Record Details: " + record.ServiceType + " on " + formattedDate);
+                                            }
+                                        });
+                                    });
+
+                                    return new sap.m.List({
+                                        class: "sapUiMediumMargin",
+                                        items: listItems
+                                    });
+                                })()
+                            ]
+                        })
+                    ]
+                });
+                
+                var oApp = new sap.m.App({
+                    pages: [oPage]
+                });
+                
+                oApp.placeAt("content");
+                console.log("Simple detail page loaded successfully!");
+                
+            } catch (error) {
+                console.error("Error:", error);
+                document.getElementById("content").innerHTML = 
+                    "<h1>Error Loading Page</h1>" +
+                    "<p>Error: " + error.message + "</p>" +
+                    "<p><a href='index.html'>Back to Dashboard</a></p>";
+            }
+        });
+    </script>
+</body>
+</html>
